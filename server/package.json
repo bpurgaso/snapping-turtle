@@ -16,18 +16,18 @@
     "db:seed": "tsx src/db/seed.ts"
   },
   "dependencies": {
-    "@fastify/cookie": "11.1.5",
-    "@fastify/helmet": "13.2.0",
-    "@fastify/multipart": "10.1.6",
+    "@fastify/cookie": "11.1.6",
+    "@fastify/helmet": "13.2.1",
+    "@fastify/multipart": "10.1.10",
     "@fastify/static": "10.1.8",
-    "@fastify/type-provider-typebox": "6.3.0",
+    "@fastify/type-provider-typebox": "6.3.1",
     "@snapping-turtle/shared": "workspace:*",
-    "argon2": "0.45.1",
+    "argon2": "0.45.3",
     "drizzle-orm": "0.45.4",
-    "fastify": "5.12.7",
+    "fastify": "5.12.10",
     "postgres": "4.3.0",
-    "sharp": "0.35.5",
-    "typebox": "1.4.3"
+    "sharp": "0.35.6",
+    "typebox": "1.4.10"
   },
   "devDependencies": {
     "@types/node": "22.20.5",
