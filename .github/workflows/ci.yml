@@ -138,7 +138,9 @@ jobs:
       # clippy grows lints every release. rust-toolchain.toml is the one
       # version authority; scripts/toolchain.sh installs rustup to obey it.
       - name: Build prerequisites from the Fedora 44 repositories
-        run: dnf -y -q install rpm-build gcc git-core
+        # Through the bounded-retry wrapper: a stalled Fedora mirror otherwise
+        # holds the step until the job times out (scripts/dnf-install.sh).
+        run: scripts/dnf-install.sh rpm-build gcc git-core
       - name: Toolchain pinned by client-linux/rust-toolchain.toml
         run: scripts/toolchain.sh
       - run: cargo fmt --check
@@ -149,7 +151,7 @@ jobs:
         run: scripts/package-rpm.sh
       - name: The RPM installs cleanly and names the desktop file after the app id
         run: |
-          dnf -y -q install dist/*.rpm
+          scripts/dnf-install.sh dist/*.rpm
           id=$(snapping-turtle --print-app-id)
           test -f "/usr/share/applications/$id.desktop"
           grep -q '^X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2$' "/usr/share/applications/$id.desktop"
