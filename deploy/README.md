@@ -259,7 +259,7 @@ the repository env) and copy from `/tmp/r/backups/db/…` and
 ### The Postgres image pin
 
 `deploy/docker-compose.yml` pins an explicit patch release
-(`postgres:16.15-alpine`), not the floating `16-alpine` tag, and
+(`postgres:16.16-alpine`), not the floating `16-alpine` tag, and
 `scripts/check-image-pins.sh` (run in CI) holds every other site that names
 the image — the backup sidecar's `FROM`, the CI service container,
 `verify-restore.sh`'s scratch container and the README quickstart — to the
@@ -276,7 +276,7 @@ same literal. Two reasons for the explicit pin, decided in M8:
   other sites before it can go green, and the deploy picks it up on the next
   `up -d`. Patch upgrades within a major are safe on the existing data volume.
 - **An exact image, not an exact name.** The pin carries the manifest digest
-  (`postgres:16.15-alpine@sha256:…`): a tag can be re-pointed upstream, a
+  (`postgres:16.16-alpine@sha256:…`): a tag can be re-pointed upstream, a
   digest cannot, so the image that runs is byte-for-byte the one CI scanned.
   Dependabot moves tag and digest together, and the pin check requires the
   backup sidecar's `FROM` to carry the same digest (the CI service container,
@@ -287,7 +287,7 @@ same literal. Two reasons for the explicit pin, decided in M8:
 
 ## Upgrading Postgres across a major version
 
-A major bump of the `postgres` image (`16.15-alpine` → `17`/`18`) is a data
+A major bump of the `postgres` image (`16.16-alpine` → `17`/`18`) is a data
 migration, not a dependency update, and Dependabot is configured to ignore it
 (`.github/dependabot.yml`; minors/patches of the compose pin still flow, and a
 Dependabot bump of that pin fails `scripts/check-image-pins.sh` until the

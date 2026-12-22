@@ -219,7 +219,7 @@ while, flip **Registration** on the admin page (also audited) and off again.
 pnpm install                              # Node 22 (.nvmrc) + pnpm via corepack
 cp deploy/.env.example deploy/.env        # compose and pnpm dev read the same file
 docker run -d --name st-pg -e POSTGRES_USER=app -e POSTGRES_PASSWORD=devpassword \
-  -e POSTGRES_DB=snapping_turtle -p 5432:5432 postgres:16.15-alpine
+  -e POSTGRES_DB=snapping_turtle -p 5432:5432 postgres:16.16-alpine
 # in deploy/.env: DATABASE_URL=postgres://app:devpassword@localhost:5432/snapping_turtle
 #                 PUBLIC_ORIGIN=http://localhost:3000   (overrides the https://$PUBLIC_HOST derivation)
 pnpm --filter server db:migrate
