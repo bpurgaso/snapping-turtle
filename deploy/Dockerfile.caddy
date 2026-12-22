@@ -27,30 +27,30 @@
 # (deploy/README.md "TLS").
 ARG CADDY_DNS_MODULE=github.com/caddy-dns/cloudflare@v0.2.4
 
-FROM caddy:2.11.7-builder@sha256:c4cd20eaa0b69112fd5d4f721ffc9671687e1d5d0b155c8620cf7546dbef94c0 AS builder
+FROM caddy:2.11.9-builder@sha256:409a9e515de42fb07fda78ac23b0c37f75d6a039858c399cad3de5c1c97eeeeb AS builder
 ARG CADDY_DNS_MODULE
-# The --replace lines bump Go modules Caddy 2.11.7 still pins at versions
+# The --replace lines bump Go modules Caddy 2.11.9 still pins at versions
 # with a fixed HIGH CVE (Trivy gates the built binary in CI). Each is
 # dropped once a Caddy release carries the fixed version itself:
-#   - x/net v0.59.0 → v0.61.0: CVE-2026-78669 in http2 (SETTINGS flood).
-#     Still needed on 2026-10-29: 2.11.7 resolves v0.59.0 without it.
-#   - go-jose/v4 v4.1.5 → v4.1.6 (indirect, via certmagic/acmez/smallstep):
-#     CVE-2026-116587 (GHSA-mgcc-cww5-fp2q), DoS parsing JWKs with RSA keys;
-#     turned the scan red on 2026-10-29.
-# 2.11.7 itself carries x/crypto, x/text, klauspost/compress and grpc at
-# fixed versions, and its builder image ships Go 1.27.3 (stdlib
-# CVE-2026-78667 / -78669 / -97031 fixed in 1.27.2), so the earlier
-# replace lines for those are gone.
+#   - x/net v0.60.0 → v0.64.0: CVE-2026-78661 (x/net/html DoS, fixed in
+#     0.62.0) and CVE-2026-97044 (unrestricted DNS label length, fixed in
+#     0.64.0). Still needed on 2026-12-21: 2.11.9 resolves v0.60.0 without it.
+#   - klauspost/compress v1.20.1 → v1.20.2: CVE-2026-116591, DoS via crafted
+#     zstd input; turned the scan red in 2026-12.
+# 2.11.9 itself carries go-jose/v4 v4.1.6, x/crypto, x/text and grpc at
+# fixed versions, and its builder image ships Go 1.27.5 (stdlib
+# CVE-2026-97044 / -97048 / -97049 / -97050 / -97053 fixed in 1.27.5), so
+# the earlier replace line for go-jose is gone.
 RUN xcaddy build \
     --with "${CADDY_DNS_MODULE}" \
     --with github.com/mholt/caddy-ratelimit@5625512f24f6f59d6f64fb3aafe5eecff0b286db \
-    --replace golang.org/x/net=golang.org/x/net@v0.61.0 \
-    --replace github.com/go-jose/go-jose/v4=github.com/go-jose/go-jose/v4@v4.1.6
+    --replace golang.org/x/net=golang.org/x/net@v0.64.0 \
+    --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.2
 
 # Named so CI can exclude it from the build cache (ci.yml no-cache-filters):
 # the apk upgrade below only picks up Alpine's fixes when it actually runs,
 # and a cached layer would serve last month's packages to today's Trivy scan.
-FROM caddy:2.11.7-alpine@sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5 AS runtime
+FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS runtime
 COPY --from=builder /usr/bin/caddy /usr/bin/caddy
 # Non-root runtime (compose runs the container as 1000:1000 with every
 # capability dropped and no-new-privileges; the stock image has no user, so

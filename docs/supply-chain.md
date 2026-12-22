@@ -15,7 +15,14 @@ image build). Two ways to clear a finding, in order of preference:
    `pnpm.overrides` entry in the root `package.json`. Removing an optional
    subtree that we never exercise is also a fix — `"canvas": "-"` drops
    jsdom's optional `canvas` binding (and with it `node-pre-gyp` → an old
-   `tar`), which nothing in this repo uses.
+   `tar`), which nothing in this repo uses. Since 2026-12-21 `"jsdom": "-"`
+   drops the whole of Fabric's other optional dependency the same way: jsdom
+   20 exists only for Fabric's Node entry point, which nothing here imports
+   (the editor is a browser bundle), and it carried `parse5` 7 and `ws`.
+   The same day's `cheerio>parse5*` overrides move the HTML parser under
+   `addons-linter` (web-ext's release lint, over our own built files) to the
+   patched 8.x line for CVE-2026-133245 — cheerio 1.2.0 still ranges `^7`;
+   drop the three lines when a cheerio release ranges `^8.1.1` itself.
 2. **Ignore with a reason.** `pnpm.auditConfig.ignoreCves` in the root
    `package.json`, and a row in the table below. Only when the vulnerable
    code path is provably unreachable here.
@@ -52,9 +59,10 @@ _with_ a fix fail the build, because the fix is almost always mechanical:
 - Go-binary findings (Caddy) mean bumping the Caddy tag and digest (both `FROM` lines) in
   `deploy/Dockerfile.caddy` to the next patch release. When no Caddy release
   carries the fixed module yet, the xcaddy `--replace` lines in that
-  Dockerfile pin the one module forward (x/net, and go-jose/v4 since
-  2026-10-29), each with the CVE and the drop condition in its comment; a
-  Caddy bump that carries the fix removes the line.
+  Dockerfile pin the one module forward (x/net, and klauspost/compress
+  since 2026-12-21 on Caddy 2.11.9, which retired the go-jose/v4 line), each
+  with the CVE and the drop condition in its comment; a Caddy bump that
+  carries the fix removes the line.
 
 Exceptions go in `deploy/.trivyignore`, one CVE per line with a dated reason
 and a revisit condition. It is empty at the time of writing.
