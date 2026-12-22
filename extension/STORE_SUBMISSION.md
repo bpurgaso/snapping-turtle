@@ -311,8 +311,9 @@ Listing inputs on record — fill in when first entered, update when they change
 (a domain migration changes the first; every regenerated screenshot set the
 second):
 
-| Input              | Value                                                                                                                                            | Entered / last updated |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
-| Privacy policy URL | `https://$PUBLIC_HOST:$PUBLIC_PORT/privacy` (write the real host; not yet set)                                                                   | —                      |
-| Screenshot set     | `extension/store-assets/` at commit `…` (the `listing-shots` run that made it)                                                                   | —                      |
-| Screenshot set     | regenerated after E9 (the editor toolbar gained **Redact**; `listing-shots` run on top of `c53738b`) — upload this set with the first submission | 2026-10-03             |
+| Input              | Value                                                                                                                                                     | Entered / last updated |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| Privacy policy URL | `https://$PUBLIC_HOST:$PUBLIC_PORT/privacy` (write the real host; not yet set)                                                                            | —                      |
+| Screenshot set     | `extension/store-assets/` at commit `…` (the `listing-shots` run that made it)                                                                            | —                      |
+| Screenshot set     | regenerated after E9 (the editor toolbar gained **Redact**; `listing-shots` run on top of `c53738b`) — upload this set with the first submission          | 2026-10-03             |
+| Screenshot set     | regenerated after E13 (the editor toolbar gained **Rename**, and **Rotate link** at E12; `listing-shots` run on top of `15ff45a`) — supersedes the E9 set | 2026-12-21             |

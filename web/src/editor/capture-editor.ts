@@ -1,4 +1,9 @@
-import { ANNOTATION_SCHEMA_VERSION, MIN_CROP_PX, MIN_REDACT_PX } from '@snapping-turtle/shared/constants';
+import {
+  ANNOTATION_SCHEMA_VERSION,
+  MAX_PAGE_TITLE_LENGTH,
+  MIN_CROP_PX,
+  MIN_REDACT_PX,
+} from '@snapping-turtle/shared/constants';
 import {
   annotationSizes,
   effectiveWidth,
@@ -44,6 +49,9 @@ export interface EditorOptions {
   /** ISO timestamp or '' for indefinite. */
   retentionUntil: string;
   retentionMaxDays: number;
+  /** The stored title ('' = none) and what the page shows in its place (E13). */
+  title: string;
+  titleFallback: string;
 }
 
 type Tool = 'select' | 'rect' | 'arrow' | 'text' | 'redact' | 'crop';
@@ -133,6 +141,7 @@ export class CaptureEditor {
   ) {
     this.rev = opts.doc.rev;
     this.viewId = opts.viewId;
+    this.title = opts.title;
     this.crop = opts.doc.crop ?? null;
     this.refreshSizes();
     this.shade = new CropShade(opts, () => this.shownCrop());
@@ -170,7 +179,7 @@ export class CaptureEditor {
   async mount(): Promise<void> {
     const canvasEl = el('canvas');
     const wrap = el('div', { className: 'canvas-wrap' }, [canvasEl]);
-    this.root.replaceChildren(this.buildToolbar(), this.rotated, wrap);
+    this.root.replaceChildren(this.buildToolbar(), this.rename, this.rotated, wrap);
 
     this.canvas = new Canvas(canvasEl, {
       selection: false,
@@ -262,6 +271,11 @@ export class CaptureEditor {
       this.status,
       el('span', { className: 'spacer' }),
       this.buildRetention(),
+      el('button', {
+        text: 'Rename',
+        attrs: { type: 'button', title: "Change this capture's title" },
+        on: { click: () => this.openRename() },
+      }),
       el('button', {
         text: 'Rotate link',
         attrs: { type: 'button', title: "Replace this capture's link; the current one stops working" },
@@ -725,10 +739,96 @@ export class CaptureEditor {
   private async changeRetention(days: number): Promise<void> {
     try {
       const res = await patchCapture(this.viewId, { retentionDays: days }, this.opts.csrfToken);
-      const until = res ? new Date(res.retentionUntil).toLocaleDateString() : '';
+      const until = res?.retentionUntil ? new Date(res.retentionUntil).toLocaleDateString() : '';
       this.setStatus('saved', until ? `Expires ${until}` : 'Retention updated');
     } catch (err) {
       this.setStatus('error', describeError(err));
+    }
+  }
+
+  // ---- rename (E13) -----------------------------------------------------------
+
+  /** The stored title; '' means the page shows `titleFallback` instead. */
+  private title = '';
+  private readonly renameInput = el('input', {
+    attrs: {
+      type: 'text',
+      name: 'title',
+      'aria-label': 'Capture title',
+      autocomplete: 'off',
+      // UTF-16 units, so never looser than the server's code-point cap.
+      maxlength: String(MAX_PAGE_TITLE_LENGTH),
+    },
+  });
+  private readonly renameSave = el('button', { text: 'Save title', attrs: { type: 'submit' } });
+  private readonly rename = this.buildRename();
+
+  private buildRename(): HTMLFormElement {
+    const form = el(
+      'form',
+      {
+        className: 'rename-title',
+        on: {
+          submit: (e) => {
+            e.preventDefault();
+            void this.saveTitle();
+          },
+          keydown: (e) => {
+            if (e.key === 'Escape') this.closeRename();
+          },
+        },
+      },
+      [
+        this.renameInput,
+        this.renameSave,
+        el('button', {
+          text: 'Cancel',
+          attrs: { type: 'button' },
+          on: { click: () => this.closeRename() },
+        }),
+      ],
+    );
+    form.hidden = true;
+    return form;
+  }
+
+  private openRename(): void {
+    this.renameInput.value = this.title;
+    this.renameInput.placeholder = this.opts.titleFallback;
+    this.rename.hidden = false;
+    this.renameInput.focus();
+    this.renameInput.select();
+  }
+
+  private closeRename(): void {
+    this.rename.hidden = true;
+  }
+
+  /**
+   * Rename the capture (E13): the server cleans and stores the title and
+   * answers with what it kept, which is what the page then shows — in the
+   * header, the tab and the image's alt text, all through textContent or
+   * plain properties (rule 5). Link previews already fetched elsewhere keep
+   * the old title; that cache is not ours to expire.
+   */
+  private async saveTitle(): Promise<void> {
+    if (this.renameSave.disabled) return;
+    this.renameSave.disabled = true;
+    try {
+      const res = await patchCapture(
+        this.viewId,
+        { title: this.renameInput.value },
+        this.opts.csrfToken,
+      );
+      this.title = res?.title ?? '';
+      showTitle(this.title || this.opts.titleFallback);
+      this.closeRename();
+      this.setStatus('saved', 'Title updated');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) this.markGone();
+      else this.setStatus('error', describeError(err));
+    } finally {
+      this.renameSave.disabled = false;
     }
   }
 
@@ -794,5 +894,15 @@ export class CaptureEditor {
     } catch (err) {
       this.setStatus('error', describeError(err));
     }
+  }
+}
+
+/** Put a new title everywhere the server-rendered page carries the old one (E13). */
+function showTitle(shown: string): void {
+  const heading = document.querySelector('h1.title');
+  if (heading) heading.textContent = shown;
+  document.title = `${shown} · snapping-turtle`;
+  for (const img of document.querySelectorAll<HTMLImageElement>('img.shot')) {
+    img.alt = `Screenshot of ${shown}`;
   }
 }

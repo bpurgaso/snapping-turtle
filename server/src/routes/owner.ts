@@ -23,6 +23,7 @@ import type { ImageStore } from '../images/storage.js';
 import { logSecurityEvent } from '../security-events.js';
 import type { App, Clock } from '../types.js';
 import { captureUrls } from '../urls.js';
+import { cleanTitle } from './captures.js';
 import { ifNoneMatchHits } from './secret.js';
 
 export interface OwnerRouteDeps {
@@ -41,7 +42,7 @@ const CaptureParams = Type.Object(
 
 /**
  * Owner-only capture routes (§7–§9): annotations load/save and capture
- * management (retention, delete). Ownership is checked server-side on every
+ * management (retention, rename, delete). Ownership is checked server-side on every
  * request and fails closed (CLAUDE.md rule 8) — not even admins annotate
  * someone else's capture. `view_id`s never appear in log lines or error
  * messages (rule 3).
@@ -278,8 +279,30 @@ export async function ownerRoutes(app: App, deps: OwnerRouteDeps): Promise<void>
       const row = await findOwned(req, req.params.viewId);
       const wantsRetention = req.body.retentionDays !== undefined;
       const wantsDelete = req.body.delete === true;
-      if (wantsRetention === wantsDelete) {
-        throw new HttpError(400, 'bad_request', 'specify exactly one of retentionDays or delete');
+      const wantsTitle = req.body.title !== undefined;
+      if (Number(wantsRetention) + Number(wantsDelete) + Number(wantsTitle) !== 1) {
+        throw new HttpError(
+          400,
+          'bad_request',
+          'specify exactly one of retentionDays, delete or title',
+        );
+      }
+
+      if (wantsTitle) {
+        // Rename (E13, §7): the same cleaning as the upload's title, so a
+        // renamed capture and a freshly uploaded one are indistinguishable.
+        // One column changes: the title is in no cache key and no ETag (the
+        // flat image never draws it), so nothing is invalidated. The title
+        // itself stays out of the log line, like every other capture detail.
+        const title = cleanTitle(req.body.title);
+        const updated = await db
+          .update(captures)
+          .set({ pageTitle: title })
+          .where(and(eq(captures.id, row.id), isNull(captures.deletedAt)))
+          .returning({ id: captures.id });
+        if (updated.length === 0) throw new HttpError(404, 'not_found', 'no such capture');
+        req.log.info({ captureId: row.id, userId: req.session!.userId }, 'title changed');
+        return reply.send({ title });
       }
 
       if (wantsDelete) {

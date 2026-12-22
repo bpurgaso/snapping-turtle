@@ -1,5 +1,6 @@
 import { Type, type Static } from 'typebox';
 import {
+  MAX_PAGE_TITLE_LENGTH,
   MAX_TOKEN_NAME_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -375,13 +376,26 @@ export const PatchCaptureRequest = Type.Object(
   {
     retentionDays: Type.Optional(Type.Integer({ minimum: 1, maximum: 3650 })),
     delete: Type.Optional(Type.Literal(true)),
+    /**
+     * Rename (E13, §7): the capture's new title. Cleaned exactly like the
+     * title an upload carries (control characters stripped, whitespace
+     * collapsed); longer than MAX_PAGE_TITLE_LENGTH is a 400, not a silent
+     * truncation. The empty string clears it — the page then falls back to
+     * the source host, like a capture uploaded without a title.
+     */
+    title: Type.Optional(Type.String({ maxLength: MAX_PAGE_TITLE_LENGTH })),
   },
   { additionalProperties: false, $id: 'PatchCaptureRequest' },
 );
 export type PatchCaptureRequest = Static<typeof PatchCaptureRequest>;
 
+/** Exactly one field, mirroring the request: a retention change or a rename. */
 export const PatchCaptureResponse = Type.Object(
-  { retentionUntil: Type.String({ format: 'date-time' }) },
+  {
+    retentionUntil: Type.Optional(Type.String({ format: 'date-time' })),
+    /** The title as stored, after cleaning ('' = cleared). */
+    title: Type.Optional(Type.String()),
+  },
   { additionalProperties: false, $id: 'PatchCaptureResponse' },
 );
 export type PatchCaptureResponse = Static<typeof PatchCaptureResponse>;

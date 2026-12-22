@@ -54,6 +54,8 @@ async function init(root: HTMLElement): Promise<void> {
     createdAt: d['createdAt'] ?? '',
     retentionUntil: d['retentionUntil'] ?? '',
     retentionMaxDays: Number(d['retentionMaxDays']) || 365,
+    title: d['title'] ?? '',
+    titleFallback: d['titleFallback'] || 'Capture',
   });
   await editor.mount();
 }
