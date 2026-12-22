@@ -134,7 +134,8 @@ Node is only needed on the machine that builds the extension (below).
    link in a private window to see what recipients see. If a link leaked —
    posted somewhere it should not have been — open the capture and
    **Rotate link**: the old URL stops working for everyone, immediately, and
-   you get a new one. Region
+   you get a new one. **Rename** changes the title shown on the page and in
+   link previews (a preview a chat already fetched keeps the old one). Region
    (`Alt+Shift+R`) and Full page (`Alt+Shift+F`) work the same way. In
    Region mode, images and bordered or shadowed boxes highlight under the
    pointer and a click captures the highlighted one; drag to select any

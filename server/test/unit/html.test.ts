@@ -151,6 +151,21 @@ describe('renderCapturePage (§7)', () => {
       expect(out).toContain(`<meta property="og:image" content="${base.imageUrl}" />`);
     });
 
+    it("the owner's editor mount carries the stored title and its fallback as escaped data (E13)", () => {
+      const hostile = `"><script>alert(1)</script>`;
+      const out = renderCapturePage({ ...base, title: hostile, editor });
+      expect(out).toContain('data-title="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"');
+      expect(out).toContain('data-title-fallback="example.com"');
+      expect(out).not.toContain('<script>alert(1)</script>');
+      // An empty title stays empty in the data; the fallback is what is shown.
+      const cleared = renderCapturePage({ ...base, title: '', sourceUrl: null, editor });
+      expect(cleared).toContain('data-title=""');
+      expect(cleared).toContain('data-title-fallback="Capture"');
+      expect(cleared).toContain('<h1 class="title">Capture</h1>');
+      // Viewers never receive the editor's data attributes.
+      expect(renderCapturePage({ ...base, title: 'x' })).not.toContain('data-title');
+    });
+
     it("the owner's editor mount keeps the original dimensions (the canvas shows the full image)", () => {
       const out = renderCapturePage({ ...base, crop, editor });
       expect(out).toMatch(/<div[^>]*id="editor-root"[^>]*data-width="800"[^>]*data-height="600"/s);

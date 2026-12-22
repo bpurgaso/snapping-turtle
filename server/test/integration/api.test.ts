@@ -4,6 +4,7 @@ import {
   API_TOKEN_PREFIX,
   CSRF_HEADER,
   MAX_IMAGE_WIDTH_PX,
+  MAX_PAGE_TITLE_LENGTH,
   RETENTION_DEFAULT_DAYS,
   VIEW_ID_LENGTH,
   type AnnotationDocument,
@@ -1290,6 +1291,133 @@ describe('PATCH /api/v1/captures/:viewId (S7, S13)', () => {
       ).statusCode,
     ).toBe(404);
     expect((await patch(id, { delete: true }, asOwner())).statusCode).toBe(404);
+  });
+
+  // ---- E13: rename ----------------------------------------------------------
+
+  const titleOf = async (id: string) => {
+    const [row] = await handle.db
+      .select({ pageTitle: captures.pageTitle })
+      .from(captures)
+      .where(eq(captures.viewId, id));
+    return row!.pageTitle;
+  };
+
+  it('rename authz: anonymous 401; owner without CSRF 403; non-owner and admin 403; unknown 404 — the title is untouched', async () => {
+    const id = await freshCapture();
+    const before = await titleOf(id);
+    const body = { title: 'hijacked' };
+    expect((await patch(id, body)).statusCode).toBe(401);
+    expect((await patch(id, body, { cookie: alice.cookie })).statusCode).toBe(403);
+    expect(
+      (await patch(id, body, { cookie: bob.cookie, [CSRF_HEADER]: bob.csrf })).statusCode,
+    ).toBe(403);
+    expect(
+      (await patch(id, body, { cookie: admin.cookie, [CSRF_HEADER]: admin.csrf })).statusCode,
+    ).toBe(403);
+    // A bearer token is not a session: the upload credential cannot rename.
+    expect((await patch(id, body, { authorization: `Bearer ${token.token}` })).statusCode).toBe(
+      401,
+    );
+    expect((await patch(randomBytes(20).toString('base64url'), body, asOwner())).statusCode).toBe(
+      404,
+    );
+    expect((await patch('malformed', body, asOwner())).statusCode).toBe(404);
+    expect(await titleOf(id)).toBe(before);
+  });
+
+  it('rename: stores the cleaned title, the page and its preview tags follow, nothing else moves', async () => {
+    const id = await freshCapture();
+    const [before] = await handle.db.select().from(captures).where(eq(captures.viewId, id));
+    const image = await app.inject({ method: 'GET', url: `/s/${id}/image.png` });
+
+    const res = await patch(id, { title: '  Q3\u0000 report\n\t<b>final</b>  ' }, asOwner());
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ title: 'Q3 report <b>final</b>' });
+
+    const [after] = await handle.db.select().from(captures).where(eq(captures.viewId, id));
+    expect(after).toEqual({ ...before!, pageTitle: 'Q3 report <b>final</b>' });
+
+    // Data, never markup (rule 5) — for the anonymous viewer and the owner alike.
+    const escaped = 'Q3 report &lt;b&gt;final&lt;/b&gt;';
+    const anon = await app.inject({ method: 'GET', url: `/s/${id}` });
+    expect(anon.body).toContain(`<h1 class="title">${escaped}</h1>`);
+    expect(anon.body).toContain(`<meta property="og:title" content="${escaped}" />`);
+    expect(anon.body).not.toContain('<b>final</b>');
+    expect(anon.body).not.toContain('data-title');
+    const mine = await app.inject({
+      method: 'GET',
+      url: `/s/${id}`,
+      headers: { cookie: alice.cookie },
+    });
+    expect(mine.body).toContain(`data-title="${escaped}"`);
+    expect(mine.body).not.toContain('<b>final</b>');
+
+    // The flat image never drew the title: same validator, same bytes.
+    const imageAfter = await app.inject({ method: 'GET', url: `/s/${id}/image.png` });
+    expect(imageAfter.headers['etag']).toBe(image.headers['etag']);
+    expect(imageAfter.rawPayload.equals(image.rawPayload)).toBe(true);
+  });
+
+  it('rename: the empty string clears the title and the page falls back to the source host', async () => {
+    const id = await freshCapture();
+    expect((await patch(id, { title: 'Named' }, asOwner())).statusCode).toBe(200);
+    const res = await patch(id, { title: ' \n ' }, asOwner());
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ title: '' });
+    expect(await titleOf(id)).toBe('');
+    const mine = await app.inject({
+      method: 'GET',
+      url: `/s/${id}`,
+      headers: { cookie: alice.cookie },
+    });
+    const fallback = /data-title-fallback="([^"]+)"/.exec(mine.body)?.[1];
+    expect(fallback).toBeTruthy();
+    expect(mine.body).toContain('data-title=""');
+    expect(mine.body).toContain(`<h1 class="title">${fallback}</h1>`);
+  });
+
+  it('rename: over-long, non-scalar and ambiguous bodies are 400 and change nothing', async () => {
+    const id = await freshCapture();
+    expect((await patch(id, { title: 'Kept' }, asOwner())).statusCode).toBe(200);
+    const max = 'x'.repeat(MAX_PAGE_TITLE_LENGTH);
+    for (const body of [
+      { title: `${max}x` },
+      { title: { nested: 'a' } },
+      { title: 'a', retentionDays: 90 },
+      { title: 'a', delete: true },
+    ]) {
+      expect((await patch(id, body, asOwner())).statusCode, JSON.stringify(body).slice(0, 40)).toBe(
+        400,
+      );
+    }
+    expect(await titleOf(id)).toBe('Kept');
+    const [row] = await handle.db
+      .select({ deletedAt: captures.deletedAt })
+      .from(captures)
+      .where(eq(captures.viewId, id));
+    expect(row!.deletedAt).toBeNull();
+    // Exactly at the cap is accepted, counted in code points like the upload's title.
+    const astral = '😀'.repeat(MAX_PAGE_TITLE_LENGTH);
+    expect((await patch(id, { title: astral }, asOwner())).json()).toEqual({ title: astral });
+  });
+
+  it('rename: a deleted or rotated-away capture is 404', async () => {
+    const deleted = await freshCapture();
+    expect((await patch(deleted, { delete: true }, asOwner())).statusCode).toBe(204);
+    expect((await patch(deleted, { title: 'late' }, asOwner())).statusCode).toBe(404);
+
+    const old = await freshCapture();
+    const rotated = await app.inject({
+      method: 'POST',
+      url: `/api/v1/captures/${old}/rotate`,
+      headers: asOwner(),
+    });
+    expect(rotated.statusCode).toBe(200);
+    expect((await patch(old, { title: 'late' }, asOwner())).statusCode).toBe(404);
+    const fresh = viewIdOf(rotated.json().pageUrl);
+    expect((await patch(fresh, { title: 'After rotation' }, asOwner())).statusCode).toBe(200);
+    expect(await titleOf(fresh)).toBe('After rotation');
   });
 });
 

@@ -60,6 +60,25 @@ export interface EditorPageModel {
   originalUrl: string;
 }
 
+/** The source page's host; '' for a desktop capture (M9) or an unparseable URL. */
+function sourceHost(m: CapturePageModel): string {
+  try {
+    if (m.sourceUrl !== null) return new URL(m.sourceUrl).host;
+  } catch {
+    /* unreachable after ingest validation; leave host blank */
+  }
+  return '';
+}
+
+/**
+ * What a capture with an empty title is called: its source host, else a
+ * generic word. The owner's editor receives it too (E13), so clearing the
+ * title in place shows what a reload would.
+ */
+function titleFallback(m: CapturePageModel): string {
+  return sourceHost(m) || 'Capture';
+}
+
 export interface CapturePageModel {
   title: string;
   /** null = no source page (a desktop capture, M9): the link is omitted (§7). */
@@ -108,6 +127,8 @@ function stage(m: CapturePageModel, title: string): RawHtml {
     data-created-at="${m.editor.createdAt}"
     data-retention-until="${m.editor.retentionUntil}"
     data-retention-max-days="${m.editor.retentionMaxDays}"
+    data-title="${m.title}"
+    data-title-fallback="${titleFallback(m)}"
   >
     ${raw(shot)}
   </div>`);
@@ -151,13 +172,8 @@ function sourceLink(sourceUrl: string): RawHtml {
 
 /** The view-only capture page (§7). Owner tooling arrives in M3. */
 export function renderCapturePage(m: CapturePageModel): string {
-  let host = '';
-  try {
-    if (m.sourceUrl !== null) host = new URL(m.sourceUrl).host;
-  } catch {
-    /* unreachable after ingest validation; leave host blank */
-  }
-  const title = m.title || host || 'Capture';
+  const host = sourceHost(m);
+  const title = m.title || titleFallback(m);
   const day = m.createdAt.toISOString().slice(0, 10);
   return html`<!doctype html>
     <html lang="en">
