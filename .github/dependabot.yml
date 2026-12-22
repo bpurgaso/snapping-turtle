@@ -110,3 +110,14 @@ updates:
       # have releases on zbus 6.
       - dependency-name: zbus
         update-types: [version-update:semver-major]
+      # The same constraint from the other side: ashpd 0.14 and oo7 0.7
+      # (2026-11-05) are built on zbus 6, while ksni — 0.3.9 on 2026-12-11 —
+      # still requires ^5. Proposed alone (#66, #67) each put a second zbus
+      # tree in the binary, and #67 a second ashpd as well. 0.13.x and 0.6.x
+      # patches still flow. Lift these two together with the zbus ignore
+      # above, in the one PR that moves all four, once ksni has a release on
+      # zbus 6 — that PR needs the owner's client-linux/TESTING.md pass.
+      - dependency-name: ashpd
+        versions: ['>=0.14']
+      - dependency-name: oo7
+        versions: ['>=0.7']
