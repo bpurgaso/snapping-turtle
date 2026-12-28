@@ -41,7 +41,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "typebox": "1.4.10"
+    "typebox": "1.4.12"
   },
   "devDependencies": {
     "typescript": "5.9.3",

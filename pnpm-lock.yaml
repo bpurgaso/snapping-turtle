@@ -99,7 +99,7 @@ importers:
         version: 11.0.0
       '@fastify/type-provider-typebox':
         specifier: 6.3.1
-        version: 6.3.1(ajv-formats@3.0.1(ajv@8.20.0))(typebox@1.4.10)
+        version: 6.3.1(ajv-formats@3.0.1(ajv@8.20.0))(typebox@1.4.12)
       '@snapping-turtle/shared':
         specifier: workspace:*
         version: link:../shared
@@ -119,8 +119,8 @@ importers:
         specifier: 0.35.6
         version: 0.35.6(@types/node@22.20.8)
       typebox:
-        specifier: 1.4.10
-        version: 1.4.10
+        specifier: 1.4.12
+        version: 1.4.12
     devDependencies:
       '@types/node':
         specifier: 22.20.8
@@ -153,8 +153,8 @@ importers:
   shared:
     dependencies:
       typebox:
-        specifier: 1.4.10
-        version: 1.4.10
+        specifier: 1.4.12
+        version: 1.4.12
     devDependencies:
       typescript:
         specifier: 5.9.3
@@ -2786,8 +2786,8 @@ packages:
     resolution: {integrity: sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==}
     engines: {node: '>=16'}
 
-  typebox@1.4.10:
-    resolution: {integrity: sha512-J4vXsQP+0BgbTD/VXngh2nNvCYDoOUmxX86q3f3CMXDns2O5P5HNezEspzwH3pBztHDy6rFQb6X6FqoXsZocqA==}
+  typebox@1.4.12:
+    resolution: {integrity: sha512-zHVc+dPJxfHkGwU5A04vR4cVxp2VYfsKGoio2ULDfQqj3/gFqk+ywQC2LGwF9r3IRdjxdb8irqf5KT2p3vOcWA==}
 
   typescript-eslint@8.76.0:
     resolution: {integrity: sha512-PWauS8t9tmFysH7JwtWPnRc7Pw2B+b8v6YvqCJJFu4q6Sl5j42yIU3eCopRdEuH+H6O19G9esYBn0A1Xlcbq0g==}
@@ -3437,10 +3437,10 @@ snapshots:
       fastq: 1.20.5
       glob: 14.0.9
 
-  '@fastify/type-provider-typebox@6.3.1(ajv-formats@3.0.1(ajv@8.20.0))(typebox@1.4.10)':
+  '@fastify/type-provider-typebox@6.3.1(ajv-formats@3.0.1(ajv@8.20.0))(typebox@1.4.12)':
     dependencies:
       ajv-formats: 3.0.1(ajv@8.20.0)
-      typebox: 1.4.10
+      typebox: 1.4.12
 
   '@fluent/syntax@0.19.0': {}
 
@@ -5317,7 +5317,7 @@ snapshots:
 
   type-fest@4.41.0: {}
 
-  typebox@1.4.10: {}
+  typebox@1.4.12: {}
 
   typescript-eslint@8.76.0(eslint@10.17.0)(typescript@5.9.3):
     dependencies:

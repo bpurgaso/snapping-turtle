@@ -27,7 +27,7 @@
     "fastify": "5.12.10",
     "postgres": "4.3.0",
     "sharp": "0.35.6",
-    "typebox": "1.4.10"
+    "typebox": "1.4.12"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
