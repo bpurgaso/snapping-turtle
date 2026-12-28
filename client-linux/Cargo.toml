@@ -30,7 +30,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"
 # StreamExt for portal signal streams (already in the tree through zbus).
 futures-util = { version = "0.3", default-features = false }
 # Pure-Rust StatusNotifierItem (tray icon + menu) over the same zbus; no libdbus, no GTK.
-ksni = { version = "0.3", default-features = false, features = ["tokio"] }
+ksni = { version = "0.4", default-features = false, features = ["tokio"] }
 # HTTPS upload: rustls through the platform verifier (system trust store — the
 # real Let's Encrypt cert on the nonstandard port), multipart for the upload form.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "multipart"] }
