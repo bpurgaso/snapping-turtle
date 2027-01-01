@@ -16,7 +16,7 @@
 # Dependabot's docker ecosystem sees it and moves tag and digest together;
 # the major must match .nvmrc and @types/node (.github/dependabot.yml). To
 # refresh by hand: docker buildx imagetools inspect node:<tag> --format '{{.Manifest.Digest}}'
-FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS base
+FROM node:22.24.0-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app
@@ -48,7 +48,7 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
       --filter @snapping-turtle/shared... --filter @snapping-turtle/server...
 
 # ---- runtime ----------------------------------------------------------------
-FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS runtime
+FROM node:22.24.0-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS runtime
 ENV NODE_ENV=production \
     # Deterministic font resolution for the flat renderer (§10); the cache
     # lands under XDG_CACHE_HOME because the container filesystem is
