@@ -121,3 +121,14 @@ updates:
         versions: ['>=0.14']
       - dependency-name: oo7
         versions: ['>=0.7']
+      # The fourth corner. ksni 0.4.0 (2026-12-24) is the release on zbus 6
+      # the two notes above were waiting for, so the condition is met: as of
+      # 2027-01-01 zbus 6.12, ashpd 0.14.3, oo7 0.7.3 and ksni 0.4.1 can all
+      # move together. Proposed alone (#85) it did what #66 and #67 did from
+      # the other side — zbus 5.19 and 6.9 both in the lockfile — and did not
+      # compile (its activate callbacks take the XDG activation token as a
+      # second argument; src/tray.rs). 0.3.x patches still flow. This hold
+      # only stops the weekly re-proposal; it goes, with the three above, in
+      # the one migration PR.
+      - dependency-name: ksni
+        versions: ['>=0.4']
