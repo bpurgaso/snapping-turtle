@@ -25,9 +25,9 @@
     "argon2": "0.45.3",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.10",
-    "postgres": "4.3.0",
+    "postgres": "4.4.0",
     "sharp": "0.35.6",
-    "typebox": "1.4.10"
+    "typebox": "1.4.13"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
